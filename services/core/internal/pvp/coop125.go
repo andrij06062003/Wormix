@@ -12,9 +12,9 @@ import (
 // (Battle with pve set). Everyone here is a friend: the list is the 1.25.0 players online and free.
 
 // coopState is pvp/coop_state: the player's profile and whether it may fight the co-op boss now
-// (GetFriendsForBossResult state).
-func coopState(token string, mission int16) (p proto.UserProfile, state int16, name string, err error) {
-	obj, err := api.PostPvP("pvp/coop_state", token, jsonx.NewObject().Int("MissionId", int64(mission)).Bytes())
+// (GetFriendsForBossResult state). missions is the boss, or a 1.61.7 superboss pair.
+func coopState(token string, missions []int16) (p proto.UserProfile, state int16, name string, err error) {
+	obj, err := api.PostPvP("pvp/coop_state", token, withMissions(jsonx.NewObject(), missions).Bytes())
 	if err != nil {
 		return p, 0, "", err
 	}
@@ -61,7 +61,7 @@ func BossFriends(me uint32, missions []int16, v161 bool) []proto.BossFriend125 {
 		if busy {
 			continue
 		}
-		prof, state, name, err := coopState(p.Token(), missions[0])
+		prof, state, name, err := coopState(p.Token(), missions)
 		if err != nil {
 			logf("[PvP] can't check %d for co-op boss %d: %v", p.UserID(), missions[0], err)
 			continue

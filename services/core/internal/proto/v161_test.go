@@ -225,6 +225,81 @@ func TestArenaResult161(t *testing.T) {
 	}
 }
 
+// The superbosses from the API's JSON, read back as the 1.61.7 client reads its ArenaResult.
+func TestArenaResultHeroic161(t *testing.T) {
+	v, err := jsonx.Parse([]byte(`{"UserProfileStructures":[],"BattlesCount":5,"CurrentMission":20,"BossAvailable":true,
+		"CurrentCoopMission":0,"SuperBossAvailable":true,
+		"HeroicMissions":[{"BossIds":[3,7],"MapId":33},{"BossIds":[9,12],"MapId":5}],
+		"HeroicProgress":[{"DefeatCount":2,"WinCount":1},{"DefeatCount":0,"WinCount":0}],
+		"HeroicAwards":[{"Level":0,"Money":100,"RealMoney":0,"Experience":50,"Items":[[72,2],[80,2]]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := DecodeArenaResult(v)
+	var got []byte
+	a.Emit161(func(b []byte) { got = append(got, b...) })
+	r := wire.NewReader(got[wire.HeaderSize:])
+	if r.U32() != 5 || r.U16() != 20 || r.U16() != 0 || !r.Bool() || !r.Bool() {
+		t.Fatal("1.25.0 fields / superBossAvailable")
+	}
+	if n := r.U16(); n != 2 {
+		t.Fatalf("%d heroic missions", n)
+	}
+	for i, want := range [][3]int{{3, 7, 33}, {9, 12, 5}} {
+		size := int(r.U16())
+		before := r.Remaining()
+		if r.U16() != 2 || int(r.U16()) != want[0] || int(r.U16()) != want[1] || int(r.U32()) != want[2] {
+			t.Fatalf("mission %d", i)
+		}
+		if before-r.Remaining() != size {
+			t.Fatalf("mission %d size", i)
+		}
+	}
+	r.U32()
+	r.U32()
+	if r.U16() != 0 || r.U16() != 0 {
+		t.Fatal("wagers")
+	}
+	if n := r.U16(); n != 2 {
+		t.Fatalf("%d progress", n)
+	}
+	if r.U16() != 8 || r.U32() != 2 || r.U32() != 1 || r.U16() != 8 || r.U32() != 0 || r.U32() != 0 {
+		t.Fatal("progress")
+	}
+	r.U32()
+	r.UTF()
+	r.U32()
+	r.U32()
+	size := int(r.U16())
+	before := r.Remaining()
+	if r.U16() != 0 || r.U16() != 1 {
+		t.Fatal("awards counts")
+	}
+	r.U16() // HeroicBossBattleAwardStructure size
+	if r.U32() != 0 {
+		t.Fatal("level")
+	}
+	r.U16() // BossBattleWinAwardStructure size
+	if r.U32() != 100 || r.U32() != 0 || r.U32() != 50 || r.U16() != 2 {
+		t.Fatal("win award")
+	}
+	for _, want := range [][2]uint32{{72, 2}, {80, 2}} {
+		if r.U16() != 16 || r.U32() != want[0] || r.U32() != want[1] || r.U32() != 0 || r.U32() != 0 {
+			t.Fatal("award item")
+		}
+	}
+	if r.U16() != 0 {
+		t.Fatal("reagents")
+	}
+	if before-r.Remaining() != size {
+		t.Fatal("awards size")
+	}
+	r.U32()
+	if r.Remaining() != 0 {
+		t.Fatalf("%d bytes left", r.Remaining())
+	}
+}
+
 func TestStartBattleResult161(t *testing.T) {
 	var got []byte
 	(&StartBattleResult{BattleID: 42, ReagentForBattle: []byte{3, 4}}).Emit161(func(b []byte) { got = append(got, b...) })

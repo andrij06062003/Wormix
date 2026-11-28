@@ -37,14 +37,17 @@ func (c *Ctx) getArena() Resp {
 	if php.ToBool(c.JSON("ReturnUsersProfiles")) {
 		profiles = c.generateBots(must(c.First(defWorm, `where "owner_id" = ?`, bi.Get("user_id"))))
 	}
-	return jsonResp(200, php.Assoc("type", "ArenaResult", "data", php.Assoc(
+	data := []any{
 		"UserProfileStructures", profiles,
 		"BattlesCount", bi.Get("battles_count"),
 		"CurrentMission", bi.Get("last_mission_id"),
 		"BossAvailable", true,
 		// 1.25.0: the last co-op boss beaten (curCooperativeMissionId).
 		"CurrentCoopMission", bi.Get("last_coop_mission_id"),
-	)))
+	}
+	// 1.61.7: the superbosses (heroic161.go).
+	data = append(data, heroicArena(bi)...)
+	return jsonResp(200, php.Assoc("type", "ArenaResult", "data", php.Assoc(data...)))
 }
 
 // randomSubset is Collection::random($n) (values keep their original order).
@@ -370,8 +373,13 @@ func (c *Ctx) pvpStartBattle() Resp {
 		{"Reagents", "nullable|array"},
 		{"Reagents.*", "integer"},
 		{"MissionId", "nullable|integer"},
+		{"MissionIds", "nullable|array"},
+		{"MissionIds.*", "integer"},
 		{"Award", "nullable|integer|min:0"},
 	})
+	if ids := c.missionIds(); ids != nil {
+		return c.heroicStartBattle(ids) // a superboss pair of the 1.61.7 client
+	}
 	if mid := c.JSON("MissionId"); mid != nil {
 		return c.coopStartBattle(php.ToInt(mid))
 	}

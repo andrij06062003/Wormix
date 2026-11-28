@@ -169,16 +169,17 @@ things the preloader or Flash Player gave it were missing. Each file is a whole 
     java -jar ffdec-cli.jar -replace k.swf k2.swf '§8#o§.§1@§' client-patches/standalone-161/BuildFamilies.pcode 5941
     java -jar ffdec-cli.jar -replace k2.swf l.swf '§&$Y§.§2$4§' client-patches/standalone-161/SocialLanguages.pcode 5231
     java -jar ffdec-cli.jar -replace l.swf m.swf '§,$J§.§0%G§' client-patches/standalone-161/HatTable.pcode 3921
-    cargo run --release --manifest-path client-patches/swf-stage/Cargo.toml -- m.swf Wormix.swf 960 640
+    java -jar ffdec-cli.jar -replace m.swf m2.swf Application client-patches/standalone-161/Application.size.pcode 2
+    cargo run --release --manifest-path client-patches/swf-stage/Cargo.toml -- m2.swf Wormix.swf 960 640
 
 - `Application.size.pcode` (`Application`, the class initializer, body 2; tried as `Wormix.next.swf` since build
-  2026-11-28.5): the client's own size, 800x600, becomes the stage's 960x640 (`swf-stage`, below). The battle is
+  2026-11-28.5, in Wormix.swf since 2026-11-28.7): the client's own size, 800x600, becomes the stage's 960x640 (`swf-stage`, below). The battle is
   laid out on it (`getCorrectResolution2` of the screen controller gives that size unless the wide mode is on), so
   with the 960x640 stage the battle filled only its top left 800x600 and the rest was the blue background, in
-  full screen and out of it.
+  full screen and out of it. (In battle the menu's clip, `scrollRect` of the client's own size, stayed on the scene.)
 
-The canary (`Wormix.next.swf`) is Wormix.swf with HatTable.pcode (with the hat's latest stats) and Application.size.pcode
-replaced again (build 2026-11-28.6):
+The canary (`Wormix.next.swf`) was Wormix.swf with HatTable.pcode (with the hat's latest stats) and Application.size.pcode
+replaced again (build 2026-11-28.6); since 2026-11-28.7 Wormix.swf is that file, and the canary is the same as it:
 
     java -jar ffdec-cli.jar -replace Wormix.swf n1.swf '§,$J§.§0%G§' client-patches/standalone-161/HatTable.pcode 3921
     java -jar ffdec-cli.jar -replace n1.swf Wormix.next.swf Application client-patches/standalone-161/Application.size.pcode 2

@@ -223,6 +223,7 @@ func (r *ArenaResult) Emit161(out Out) {
 	w.UTF("{}") // extraBattlesTimetable (JSON)
 	w.I32(0)    // wagerWinAwardToken
 	w.I32(1000) // bossWinAwardToken: bossWinAwardTokens
+
 	var aw wire.Writer // BossBattleAwardsStructure
 	aw.U16(0)          // boss awards
 	aw.U16(uint16(len(r.HeroicAwards)))

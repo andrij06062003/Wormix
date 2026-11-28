@@ -76,6 +76,9 @@ func (c *Ctx) startBattle() Resp {
 		return jsonResp(422, php.Assoc("message", "Not enough battles"))
 	}
 	mid := c.JSON("MissionId")
+	if c.client161() && php.ToInt(mid) >= coopFirstMission {
+		return c.soloCoopStartBattle(bi, php.ToInt(mid)) // coop.go
+	}
 	if !php.StrictEq(mid, int64(0)) {
 		last := bi.Get("last_mission_id")
 		if php.Gt(mid, php.Add(last, int64(1))) || (!php.StrictEq(mid, php.Sub(last, int64(1))) && php.Lt(last, int64(-1))) {
@@ -181,7 +184,9 @@ func (c *Ctx) processBattleResult(result int64, bi *Model) {
 	}
 	typ := c.JSON("Type")
 	var mission *Model
+	var after func() // awards of a 1.61.7 solo superboss or co-op boss, given where a mission's are
 	twice := false
+	heroic := c.heroicSoloLevel(bi)
 	switch result {
 	case 0:
 		if php.StrictEq(bt, int64(0)) {
@@ -195,7 +200,11 @@ func (c *Ctx) processBattleResult(result int64, bi *Model) {
 			}
 		}
 	case 1:
-		if php.StrictEq(bt, int64(1)) {
+		if heroic >= 0 {
+			after = func() { c.heroicResult(bi, heroic, heroicDay(), 1, nil, p, w) }
+		} else if php.ToInt(bt) == battleTypeSoloCoop {
+			after = func() { c.soloCoopWin(bi, p, w) }
+		} else if php.StrictEq(bt, int64(1)) {
 			mission = c.mission(bi.Get("mission_id"))
 			if php.Lt(bi.Get("mission_id"), int64(0)) {
 				bi.Set("last_mission_id", bi.Get("mission_id"))
@@ -219,6 +228,8 @@ func (c *Ctx) processBattleResult(result int64, bi *Model) {
 	case -1:
 		if php.LooseEq(bt, int64(0)) {
 			award(5, 3)
+		} else if heroic >= 0 {
+			after = func() { c.heroicResult(bi, heroic, heroicDay(), -1, nil, p, w) }
 		}
 	}
 	c.Save(p)
@@ -241,6 +252,9 @@ func (c *Ctx) processBattleResult(result int64, bi *Model) {
 	}
 	if mission != nil {
 		c.processAwards(mission, twice, p, w)
+	}
+	if after != nil {
+		after()
 	}
 	bi.Set("current_battle_id", int64(0))
 	bi.Set("mission_id", int64(0))

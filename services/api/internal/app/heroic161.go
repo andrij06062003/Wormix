@@ -171,16 +171,27 @@ func (c *Ctx) heroicStartBattle(ids []int64) Resp {
 	return dataResult("UserProfileStructure", c.userProfileStructure(p), "ReagentsForBattle", reagents)
 }
 
-// heroicEndBattle settles a superboss fight (coopEndBattle's): a win counts for the difficulty and, the first
-// of the day, gives its awards and the battle's reagents; a defeat counts; a cancelled battle gives the battle
-// back.
+// heroicEndBattle settles a superboss fight on the PvP server (coopEndBattle's): see heroicResult; a cancelled
+// battle gives the battle back.
 func (c *Ctx) heroicEndBattle(bi *Model, awards *php.Arr, result int64) {
 	level := int(php.ToInt(awards.Val("heroic")))
 	if level < 0 || level >= len(heroicDifficulties) {
 		return
 	}
+	if result == 0 {
+		bi.Set("battles_count", php.ToInt(bi.Get("battles_count"))+1)
+		return
+	}
+	reagents, _ := awards.Val("reagents").(*php.Arr)
+	c.heroicResult(bi, level, php.ToInt(awards.Val("heroic_day")), result, reagents, nil, nil)
+}
+
+// heroicResult counts a superboss fight of difficulty level started on day: a win counts and, the first of
+// the day, gives the difficulty's awards and reagents (nil: none); a defeat (-1) counts. p and w are the
+// player's profile and worm (nil: loaded here).
+func (c *Ctx) heroicResult(bi *Model, level int, day, result int64, reagents *php.Arr, p, w *Model) {
 	h := heroicOf(bi)
-	sameDay := php.ToInt(awards.Val("heroic_day")) == h.Day
+	sameDay := day == h.Day
 	switch result {
 	case 1:
 		if sameDay {
@@ -189,10 +200,14 @@ func (c *Ctx) heroicEndBattle(bi *Model, awards *php.Arr, result int64) {
 		if !h.Won {
 			h.Won = true
 			bi.Set("last_boss_fight_time", time.Now().Unix())
-			p := must(c.First(defProfile, `where "user_id" = ?`, bi.Get("user_id")))
-			w := must(c.First(defWorm, `where "owner_id" = ?`, bi.Get("user_id")))
-			if r, ok := awards.Val("reagents").(*php.Arr); ok {
-				c.addReagents(p, r)
+			if p == nil {
+				p = must(c.First(defProfile, `where "user_id" = ?`, bi.Get("user_id")))
+			}
+			if w == nil {
+				w = must(c.First(defWorm, `where "owner_id" = ?`, bi.Get("user_id")))
+			}
+			if reagents != nil {
+				c.addReagents(p, reagents)
 			}
 			c.giveAwards(heroicAwards(level), false, p, w)
 		}
@@ -200,8 +215,28 @@ func (c *Ctx) heroicEndBattle(bi *Model, awards *php.Arr, result int64) {
 		if sameDay {
 			h.Progress[level][0]++
 		}
-	case 0:
-		bi.Set("battles_count", php.ToInt(bi.Get("battles_count"))+1)
 	}
 	setHeroic(bi, h)
+}
+
+// Solo superbosses: the 1.61.7 client's own local battle against both bosses of a pair (§9#@§.§7"+§, which
+// the patched client starts from the pair's "random partner" button) sends the main server's StartBattle with
+// the pair's first boss and EndBattle with Type 1 (the patch sets the battle's difficulty to HARD; a solo boss
+// is fought at MEDIUM, 0).
+
+// heroicSoloLevel is the difficulty of the solo superboss fight bi records (-1 when it isn't one): a 1.61.7
+// solo boss battle (battle_type 1) ended with Type 1 whose boss is the first of one of today's pairs (the
+// hardest one when two pairs start with it).
+func (c *Ctx) heroicSoloLevel(bi *Model) int {
+	if !c.client161() || php.ToInt(bi.Get("battle_type")) != 1 || php.ToInt(c.JSON("Type")) != 1 {
+		return -1
+	}
+	mid := php.ToInt(bi.Get("mission_id"))
+	ms := heroicMissions(heroicDay())
+	for i := len(ms) - 1; i >= 0; i-- {
+		if ms[i].bossIds[0] == mid {
+			return i
+		}
+	}
+	return -1
 }

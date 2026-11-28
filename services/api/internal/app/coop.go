@@ -17,6 +17,9 @@ import (
 
 const (
 	battleTypeCoop = 3
+	// battleTypeSoloCoop: a co-op boss the 1.61.7 client fights alone (its local battle, the main server's
+	// StartBattle/EndBattle like a solo boss).
+	battleTypeSoloCoop = 4
 
 	coopFirstMission = 101
 	coopBase         = 100 // what the client counts the co-op progress from
@@ -191,4 +194,43 @@ func (c *Ctx) coopEndBattle(bi *Model, result int64) Resp {
 	bi.Set("awards", awards)
 	c.Save(bi)
 	return jsonResp(200, php.Assoc("Status", "OK"))
+}
+
+// soloCoopStartBattle is game/start_battle of a co-op boss (mid 101+) the 1.61.7 client fights alone (the
+// patched client starts its local battle from the boss's "random partner" button): the co-op checks, a battle
+// taken, the fight recorded like a solo boss's.
+func (c *Ctx) soloCoopStartBattle(bi *Model, mid int64) Resp {
+	switch c.coopState(bi, mid) {
+	case coopNoBattles:
+		return jsonResp(422, php.Assoc("message", "Not enough battles"))
+	case coopLocked:
+		return jsonResp(422, php.Assoc("message", "Try to start invalid mission"))
+	}
+	m, _ := coopMissionCfg(mid)
+	bi.Set("battles_count", battlesNow(bi)-1)
+	bi.Set("last_battle_time", time.Now().Unix())
+	bi.Set("current_battle_id", php.Add(php.Add(int64(1000), bi.Get("user_id")), mid))
+	ids := c.Values(`select "reagent_id" from "wormix_reagents"`)
+	reagents := php.List(randomSubset(ids, int(phpRand(0, 3)))...)
+	bi.Set("battle_type", int64(battleTypeSoloCoop))
+	bi.Set("mission_id", mid)
+	bi.Set("awards", php.Assoc("reagents", reagents, "awards", m.awards))
+	c.Save(bi)
+	return dataResult("Awards", m.awards, "BattleId", bi.Get("current_battle_id"), "ReagentForBattle", reagents)
+}
+
+// soloCoopWin gives a solo co-op boss win (processBattleResult's): the co-op progress moves on and the boss's
+// awards (the repeat ones for a boss beaten before); the reagents are the collected ones, as for a solo boss.
+func (c *Ctx) soloCoopWin(bi *Model, p, w *Model) {
+	mid := php.ToInt(bi.Get("mission_id"))
+	m, ok := coopMissionCfg(mid)
+	if !ok {
+		return
+	}
+	twice := mid <= lastCoopMission(bi)
+	if !twice {
+		bi.Set("last_coop_mission_id", mid)
+	}
+	bi.Set("last_boss_fight_time", time.Now().Unix())
+	c.giveAwards(m.awards, twice, p, w)
 }

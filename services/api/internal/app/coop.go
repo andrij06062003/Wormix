@@ -101,7 +101,7 @@ func (c *Ctx) coopState(bi *Model, mid int64) int {
 // pvpCoopState is pvp/coop_state: the player's profile and whether it may fight the co-op boss MissionId
 // (for the friends list of the boss, GetFriendsForBoss).
 func (c *Ctx) pvpCoopState() Resp {
-	c.Validate([]R{{"internal_user_id", "required|exists:users,id"}, {"MissionId", "required|integer"}})
+	c.Validate([]R{{"internal_user_id", "required|exists:users,id"}, {"MissionId", "required|integer"}, {"MissionIds", "nullable|array"}, {"MissionIds.*", "integer"}})
 	uid := c.UserID()
 	p := c.findOrFail(defProfile, uid)
 	bi := c.findOrFail(defBattleInfo, uid)
@@ -111,7 +111,13 @@ func (c *Ctx) pvpCoopState() Resp {
 	if u, ok := c.chatUsers(map[int64]bool{id: true}).Val(strconv.FormatInt(id, 10)).(*php.Arr); ok {
 		name = php.ToString(u.Val("name"))
 	}
-	return dataResult("UserProfileStructure", c.userProfileStructure(p), "State", int64(c.coopState(bi, php.ToInt(c.JSON("MissionId")))), "Name", name)
+	state := 0
+	if ids := c.missionIds(); ids != nil {
+		state = heroicState(bi, ids) // a superboss pair of the 1.61.7 client
+	} else {
+		state = c.coopState(bi, php.ToInt(c.JSON("MissionId")))
+	}
+	return dataResult("UserProfileStructure", c.userProfileStructure(p), "State", int64(state), "Name", name)
 }
 
 // coopStartBattle is pvp/start_battle with a MissionId: takes a battle and records the co-op boss fight.
@@ -154,6 +160,13 @@ func (c *Ctx) coopEndBattle(bi *Model, result int64) Resp {
 	}
 	if php.ToInt(bi.Get("current_battle_id")) != php.ToInt(c.JSON("BattleId")) || php.ToBool(settled) {
 		return jsonResp(200, php.Assoc("Status", "IGNORED"))
+	}
+	if _, heroic := awards.Get("heroic"); heroic {
+		c.heroicEndBattle(bi, awards, result)
+		awards.Set("settled", true)
+		bi.Set("awards", awards)
+		c.Save(bi)
+		return jsonResp(200, php.Assoc("Status", "OK"))
 	}
 	switch result {
 	case 1:

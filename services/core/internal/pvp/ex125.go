@@ -165,6 +165,8 @@ type exQueueKey struct {
 	v161    bool
 	wagerID int
 	units   int
+
+	missions string // a co-op boss with a random partner: its missions (exMissionsKey)
 }
 
 var (
@@ -360,6 +362,9 @@ func markV161(c Conn) {
 	}
 }
 
+// wagerPvePartner161 is the 1.61.7 client's wager of a co-op boss (a superboss pair) with a random partner.
+const wagerPvePartner161 = 14
+
 // exWagerType161 is the battle type of a 1.61.7 wager id (PvpBattleType of the client's wager table): the co-op
 // bosses (12; 16 and 18 are its rope race and the other bosses' variant) and the friend battles (15, 17).
 func exWagerType161(wager int16) int {
@@ -374,8 +379,8 @@ func exWagerType161(wager int16) int {
 
 // exCreate161 is the 1.61.7 CreateBattleRequest: the 1.25.0 one with one wager id instead of the battle type
 // and wager ids, and a params JSON and the friend's social network instead of the random flags. The co-op
-// bosses, friend battles and random wager battles (exWagers161, the player alone) are supported; not yet the
-// random co-op partner, the mercenaries' duel or a 2x2 with a friend.
+// bosses, friend battles, random wager battles (exWagers161, the player alone) and a superboss pair with a
+// random partner (wagerPvePartner161) are supported; not yet the mercenaries' duel or a 2x2 with a friend.
 func exCreate161(c Conn, body []byte) {
 	r := wire.NewReader(body)
 	l := readExLogin(r)
@@ -406,6 +411,8 @@ func exCreate161(c Conn, body []byte) {
 		exInvite(me, room, ids, teams)
 	case exWagers161[wager].players > 0 && len(ids) <= 1:
 		exEnqueue(me, int(wager), exWagers161[wager], mapID, true)
+	case wager == wagerPvePartner161 && len(missions) > 0:
+		exEnqueuePartner(me, wager, missions, mapID)
 	default:
 		logf("[PvP] %d asked for a 1.61.7 battle of wager %d: not supported yet", l.id, wager)
 		c.SendMessage(exFailure(0, l.id, l.social, exServerError))
@@ -713,6 +720,43 @@ func exEnqueue(me *exMember, wagerID int, wg exWager, mapID uint32, v161 bool) {
 	exStart(room)
 }
 
+// exMissionsKey is the missions as a queue key: who asks for the same bosses fight them together.
+func exMissionsKey(missions []int16) string {
+	b := make([]byte, 0, 2*len(missions))
+	for _, m := range missions {
+		b = append(b, byte(uint16(m)>>8), byte(m))
+	}
+	return string(b)
+}
+
+// exEnqueuePartner queues the player for a co-op boss (a 1.61.7 superboss pair) with a random partner: the
+// first other player who asks for the same bosses fights them with it, on the map of who waited longer.
+func exEnqueuePartner(me *exMember, wager int16, missions []int16, mapID uint32) {
+	key := exQueueKey{v161: true, wagerID: int(wager), missions: exMissionsKey(missions)}
+	exMu.Lock()
+	exLeaveLocked(me.userID)
+	if isInBattle(me.userID) {
+		exMu.Unlock()
+		me.conn.SendMessage(exFailure(0, me.userID, me.social, exBusy))
+		return
+	}
+	i := slices.IndexFunc(exQueue, func(t *exTicket) bool { return t.key == key })
+	if i < 0 {
+		exQueue = append(exQueue, &exTicket{m: me, key: key, mapID: mapID})
+		exMu.Unlock()
+		logf("[PvP] %d waits for a partner for the bosses %v", me.userID, missions)
+		return
+	}
+	other := exQueue[i]
+	exQueue = slices.Delete(exQueue, i, i+1)
+	// Both on team 0, against the bosses.
+	room := &exRoom{id: newBattleID(), typ: exPvePartner, mapID: other.mapID, missions: missions,
+		members: []*exMember{other.m, me}, stage: exStarting, since: time.Now(), v161: true, wager161: wager}
+	exRooms[room.id] = room
+	exMu.Unlock()
+	exStart(room)
+}
+
 // ---- Start -------------------------------------------------------------------------------------------------
 
 // exStart records the battle in the API for everyone (taking the wagers, or a battle for a co-op boss) and
@@ -720,7 +764,7 @@ func exEnqueue(me *exMember, wagerID int, wg exWager, mapID uint32, v161 bool) {
 func exStart(room *exRoom) {
 	profiles := make([]proto.UserProfile, len(room.members))
 	var reagents []int32 // the first player's, for everyone
-	coop := room.typ == exPveFriend
+	coop := room.typ == exPveFriend || room.typ == exPvePartner
 	for i, m := range room.members {
 		give := reagents
 		if room.wager == 0 && !coop {
@@ -730,7 +774,7 @@ func exStart(room *exRoom) {
 		var got []int32
 		var err error
 		if coop {
-			p, got, err = startCoopBattle(m.main.Token(), room.id, room.missions[0], give)
+			p, got, err = startCoopBattle(m.main.Token(), room.id, room.missions, give)
 		} else {
 			p, got, err = startAwardBattle(m.main.Token(), room.id, room.wager, room.award, give)
 		}

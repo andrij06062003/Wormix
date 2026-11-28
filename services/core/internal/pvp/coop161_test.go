@@ -286,3 +286,45 @@ func TestWagerStake161(t *testing.T) {
 		t.Errorf("wager 3: %d/%d", v, a)
 	}
 }
+
+// A superboss pair with a random partner (wager 14): the first player waits, the second one asking for the
+// same bosses starts the battle with it (one asking for other bosses doesn't), both against the bosses.
+func TestHeroicPartner161(t *testing.T) {
+	withPlayers161(t, 1, 2, 3)
+	a, b, c := &box161{}, &box161{}, &box161{}
+
+	mustHandle(t, a, cmdExCreateBattle, createBattle161(1, wagerPvePartner161, []int16{3, 7}, nil, nil))
+	mustHandle(t, c, cmdExCreateBattle, createBattle161(3, wagerPvePartner161, []int16{9, 12}, nil, nil))
+	if a.last(cmdExBattleCreated) != nil || c.last(cmdExBattleCreated) != nil {
+		t.Fatal("a battle before a partner came")
+	}
+	mustHandle(t, b, cmdExCreateBattle, createBattle161(2, wagerPvePartner161, []int16{3, 7}, nil, nil))
+	var id uint32
+	for _, x := range []*box161{a, b} {
+		m := x.last(cmdExBattleCreated)
+		if m == nil {
+			t.Fatalf("no BattleCreated: %v", x.msgs)
+		}
+		r := wire.NewReader(m)
+		if r.U16() != exPvePartner {
+			t.Fatalf("BattleCreated type: % x", m)
+		}
+		id = r.U32()
+		if r.U16() != wagerPvePartner161 {
+			t.Fatalf("BattleCreated wager: % x", m)
+		}
+		r.U32()
+		if ms := readI16s(r); len(ms) != 2 || ms[0] != 3 || ms[1] != 7 {
+			t.Fatalf("BattleCreated missions %v", ms)
+		}
+	}
+	if c.last(cmdExBattleCreated) != nil {
+		t.Fatal("the player of other bosses got the battle")
+	}
+	mustHandle(t, a, cmdExReady, ready125(id))
+	mustHandle(t, b, cmdExReady, ready125(id))
+	bt := findBattle(id)
+	if bt == nil || !bt.v161 || !bt.pve {
+		t.Fatalf("battle %v not a 1.61.7 co-op one", bt)
+	}
+}

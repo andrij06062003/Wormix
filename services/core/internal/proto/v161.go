@@ -187,30 +187,69 @@ func (e *EnterAccount) races161() int {
 // original game gave one a day; here every boss win counts (the API gives a boss's awards on every win).
 const bossWinAwardTokens = 1000 // Emit161 writes it as a literal to keep its comments aligned
 
-// Emit161 writes the 1.61.7 ArenaResult (no MD5): the 1.25.0 fields, then the arena's timers, the wagers
-// that are closed, the heroic missions' progress, the awards' tokens (bossWinAwardTokens), the boss awards
-// (none: the server gives them) and the zombie's cooldown.
+// Emit161 writes the 1.61.7 ArenaResult (no MD5): the 1.25.0 fields, the superbosses of the day, then the
+// arena's timers, the wagers that are closed, the superbosses' progress, the awards' tokens
+// (bossWinAwardTokens), the boss awards (none: the server gives them; the superbosses' ones by difficulty,
+// which the client shows) and the zombie's cooldown.
 func (r *ArenaResult) Emit161(out Out) {
 	var w wire.Writer
 	w.U32(uint32(r.BattlesCount))
 	w.I16(int(r.CurrentMission))
 	w.I16(int(r.CurrentCoopMission))
 	w.Bool(r.BossAvailable)
-	w.Bool(false) // superBossAvailable
-	w.U16(0)      // heroic missions
-	w.U32(0)      // delay
-	w.U32(0)      // restoreBattlesDelay
-	w.U16(0)      // restrictedWagers
-	w.U16(0)      // restrictedWagersLeftTime
-	w.U16(0)      // heroicMissionDailyProgress
-	w.I32(0)      // defeatContributionMoney
-	w.UTF("{}")   // extraBattlesTimetable (JSON)
-	w.I32(0)      // wagerWinAwardToken
-	w.I32(1000)   // bossWinAwardToken: bossWinAwardTokens
-	w.U16(4)      // BossBattleAwardsStructure, its size:
-	w.U16(0)      //   boss awards
-	w.U16(0)      //   heroic awards
-	w.I32(0)      // zombieRiseCoolDownTime
+	w.Bool(r.SuperBossAvailable)
+	w.U16(uint16(len(r.HeroicMissions)))
+	for _, m := range r.HeroicMissions {
+		var s wire.Writer
+		s.U16(uint16(len(m.BossIDs)))
+		for _, id := range m.BossIDs {
+			s.I16(int(id))
+		}
+		s.U32(m.MapID)
+		w.I16(len(s.B))
+		w.Bytes(s.B)
+	}
+	w.U32(0) // delay
+	w.U32(0) // restoreBattlesDelay
+	w.U16(0) // restrictedWagers
+	w.U16(0) // restrictedWagersLeftTime
+	w.U16(uint16(len(r.HeroicProgress)))
+	for _, p := range r.HeroicProgress {
+		w.I16(8)
+		w.I32(p.DefeatCount)
+		w.I32(p.WinCount)
+	}
+	w.I32(0)    // defeatContributionMoney
+	w.UTF("{}") // extraBattlesTimetable (JSON)
+	w.I32(0)    // wagerWinAwardToken
+	w.I32(1000) // bossWinAwardToken: bossWinAwardTokens
+	var aw wire.Writer // BossBattleAwardsStructure
+	aw.U16(0)          // boss awards
+	aw.U16(uint16(len(r.HeroicAwards)))
+	for _, a := range r.HeroicAwards {
+		var win wire.Writer // BossBattleWinAwardStructure
+		win.I32(a.Money)
+		win.I32(a.RealMoney)
+		win.I32(a.Experience)
+		win.U16(uint16(len(a.Items)))
+		for _, it := range a.Items {
+			win.I16(16) // AwardBackpackItemStructure: weapon, count, stuff, expireHours
+			win.I32(it[0])
+			win.I32(it[1])
+			win.I32(0)
+			win.I32(0)
+		}
+		var h wire.Writer // HeroicBossBattleAwardStructure
+		h.I32(a.Level)
+		h.I16(len(win.B))
+		h.Bytes(win.B)
+		h.U16(0) // winReagentsAward
+		aw.I16(len(h.B))
+		aw.Bytes(h.B)
+	}
+	w.I16(len(aw.B))
+	w.Bytes(aw.B)
+	w.I32(0) // zombieRiseCoolDownTime
 	out(Frame(CmdArenaResult, w.B, false))
 }
 

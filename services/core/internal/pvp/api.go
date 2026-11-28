@@ -53,11 +53,25 @@ func startAwardBattle(token string, battleID uint32, wager, award int32, reagent
 	return postStartBattle(token, body, reagents)
 }
 
-// startCoopBattle is startBattle for a co-op boss fight (mission 101+ of the 1.25.0 client): the API takes a
-// battle instead of a wager and pays the boss's awards out at endBattle. A 422 is a player who has no battles
-// left or for whom the boss isn't open.
-func startCoopBattle(token string, battleID uint32, mission int16, reagents []int32) (p proto.UserProfile, got []int32, err error) {
-	return postStartBattle(token, jsonx.NewObject().Int("BattleId", int64(battleID)).Int("Wager", 0).Int("MissionId", int64(mission)), reagents)
+// startCoopBattle is startBattle for a co-op boss fight (mission 101+ of the 1.25.0 client, or a 1.61.7
+// superboss pair: two missions): the API takes a battle instead of a wager and pays the boss's awards out at
+// endBattle. A 422 is a player who has no battles left or for whom the boss isn't open.
+func startCoopBattle(token string, battleID uint32, missions []int16, reagents []int32) (p proto.UserProfile, got []int32, err error) {
+	return postStartBattle(token, withMissions(jsonx.NewObject().Int("BattleId", int64(battleID)).Int("Wager", 0), missions), reagents)
+}
+
+// withMissions adds the co-op boss to an API request: MissionId, the first mission, and for a superboss pair
+// MissionIds, all of them.
+func withMissions(o *jsonx.ObjectWriter, missions []int16) *jsonx.ObjectWriter {
+	o.Int("MissionId", int64(missions[0]))
+	if len(missions) > 1 {
+		ids := make([]int64, len(missions))
+		for i, m := range missions {
+			ids[i] = int64(m)
+		}
+		o.Ints("MissionIds", ids)
+	}
+	return o
 }
 
 func postStartBattle(token string, body *jsonx.ObjectWriter, reagents []int32) (p proto.UserProfile, got []int32, err error) {

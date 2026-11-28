@@ -184,7 +184,8 @@ replaced again (build 2026-11-28.6); since 2026-11-28.7 Wormix.swf is that file,
     java -jar ffdec-cli.jar -replace Wormix.swf n1.swf '§,$J§.§0%G§' client-patches/standalone-161/HatTable.pcode 3921
     java -jar ffdec-cli.jar -replace n1.swf Wormix.next.swf Application client-patches/standalone-161/Application.size.pcode 2
 
-Solo co-op bosses and superbosses (tried as `Wormix.next.swf` since build 2026-11-28.8): the "random teammate" button
+Solo co-op bosses and superbosses (tried as `Wormix.next.swf` since build 2026-11-28.8, in Wormix.swf since
+2026-11-28.9; the canary is the same as Wormix.swf again): the "random teammate" button
 of a co-op boss's and of a superboss pair's window starts the client's own local battle against the boss (or both
 bosses of the pair) instead of looking for a partner, so they can be fought alone; the API pays them out from the
 main server's EndBattle (`soloCoopStartBattle`, `heroicSoloLevel` in services/api):

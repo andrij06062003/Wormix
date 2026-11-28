@@ -17,7 +17,15 @@ func TestHeroicMissions(t *testing.T) {
 		for i, m := range ms {
 			d := heroicDifficulties[i]
 			a, b := m.bossIds[0], m.bossIds[1]
-			if a == b || a < int64(d.from) || a > int64(d.to) || b < int64(d.from) || b > int64(d.to) {
+			in := func(x int64) bool {
+				for _, y := range d.bosses {
+					if x == y {
+						return true
+					}
+				}
+				return false
+			}
+			if a == b || !in(a) || !in(b) {
 				t.Fatalf("day %d, difficulty %d: bosses %d %d", day, i, a, b)
 			}
 			found := false

@@ -52,6 +52,9 @@ type EnterAccount struct {
 	AvailableSearchKeys   byte
 	Reagents              []uint32
 	IsSecure              bool
+	// The arsenal (backpack.go): 1.25.0 and 1.61.7 only.
+	Backpack Backpack
+	Hotkeys  []int16
 }
 
 // DecodeEnterAccount reads EnterAccount from API JSON.
@@ -64,7 +67,8 @@ func DecodeEnterAccount(v *jsonx.Value) EnterAccount {
 		Reagents:              emptyIfCtor[uint32](),
 	}
 	v.Struct("EnterAccount").Members([]string{"UserProfileStructure", "UserProfileStructures", "DailyBonusStructure",
-		"OnlineFriends", "Friends", "SessionKey", "IsBonusDay", "BonusDaysStructure", "AvailableSearchKeys", "Reagents", "IsSecure"},
+		"OnlineFriends", "Friends", "SessionKey", "IsBonusDay", "BonusDaysStructure", "AvailableSearchKeys", "Reagents", "IsSecure",
+		"BackpackConfs", "ActiveBackpackConf", "Hotkeys"},
 		func(f int, x *jsonx.Value) {
 			switch f {
 			case 0:
@@ -89,6 +93,14 @@ func DecodeEnterAccount(v *jsonx.Value) EnterAccount {
 				e.Reagents = decodeU32s(x)
 			case 10:
 				e.IsSecure = x.Bool()
+			case 11:
+				e.Backpack.Configs = decodeShortLists(x)
+			case 12:
+				if x.Kind == jsonx.Integer && x.I >= 0 && x.I <= 255 {
+					e.Backpack.Active = byte(x.I)
+				}
+			case 13:
+				e.Hotkeys = decodeShortList(x)
 			}
 		})
 	return e
@@ -260,12 +272,40 @@ type ArenaResult struct {
 	BattlesCount          int32
 	CurrentMission        int32
 	BossAvailable         bool
+	CurrentCoopMission    int32 // 1.25.0 only: the last co-op boss beaten (curCooperativeMissionId)
+
+	// 1.61.7: the superbosses (heroic missions): whether today's win is still to come, the day's pairs, the
+	// player's progress in each and the awards of a win, by difficulty.
+	SuperBossAvailable bool
+	HeroicMissions     []HeroicMission
+	HeroicProgress     []HeroicProgress
+	HeroicAwards       []HeroicAward
+}
+
+// HeroicMission is HeroicMissionStructure: a pair of solo bosses and the map they are fought on.
+type HeroicMission struct {
+	BossIDs []int16
+	MapID   uint32
+}
+
+// HeroicProgress is HeroicMissionDailyProgressTO.
+type HeroicProgress struct {
+	DefeatCount, WinCount int32
+}
+
+// HeroicAward is HeroicBossBattleAwardStructure: the win awards of a difficulty (Level 0-3); Items are
+// [weapon id, count].
+type HeroicAward struct {
+	Level                        int32
+	Money, RealMoney, Experience int32
+	Items                        [][2]int32
 }
 
 // DecodeArenaResult reads ArenaResult from API JSON.
 func DecodeArenaResult(v *jsonx.Value) ArenaResult {
 	r := ArenaResult{UserProfileStructures: emptyIfCtor[UserProfile]()}
-	v.Struct("ArenaResult").Members([]string{"UserProfileStructures", "BattlesCount", "CurrentMission", "BossAvailable"}, func(f int, x *jsonx.Value) {
+	v.Struct("ArenaResult").Members([]string{"UserProfileStructures", "BattlesCount", "CurrentMission", "BossAvailable", "CurrentCoopMission",
+		"SuperBossAvailable", "HeroicMissions", "HeroicProgress", "HeroicAwards"}, func(f int, x *jsonx.Value) {
 		switch f {
 		case 0:
 			r.UserProfileStructures = decodeUserProfiles(x)
@@ -275,6 +315,59 @@ func DecodeArenaResult(v *jsonx.Value) ArenaResult {
 			r.CurrentMission = x.Int32()
 		case 3:
 			r.BossAvailable = x.Bool()
+		case 4:
+			r.CurrentCoopMission = x.Int32()
+		case 5:
+			r.SuperBossAvailable = x.Bool()
+		case 6:
+			x.List("List<HeroicMission>", func(e *jsonx.Value) {
+				var m HeroicMission
+				e.Struct("HeroicMission").Members([]string{"BossIds", "MapId"}, func(f int, y *jsonx.Value) {
+					switch f {
+					case 0:
+						y.List("List<Int16>", func(b *jsonx.Value) { m.BossIDs = append(m.BossIDs, b.Int16()) })
+					case 1:
+						m.MapID = y.Uint32()
+					}
+				})
+				r.HeroicMissions = append(r.HeroicMissions, m)
+			})
+		case 7:
+			x.List("List<HeroicProgress>", func(e *jsonx.Value) {
+				var p HeroicProgress
+				e.Struct("HeroicProgress").Members([]string{"DefeatCount", "WinCount"}, func(f int, y *jsonx.Value) {
+					switch f {
+					case 0:
+						p.DefeatCount = y.Int32()
+					case 1:
+						p.WinCount = y.Int32()
+					}
+				})
+				r.HeroicProgress = append(r.HeroicProgress, p)
+			})
+		case 8:
+			x.List("List<HeroicAward>", func(e *jsonx.Value) {
+				var a HeroicAward
+				e.Struct("HeroicAward").Members([]string{"Level", "Money", "RealMoney", "Experience", "Items"}, func(f int, y *jsonx.Value) {
+					switch f {
+					case 0:
+						a.Level = y.Int32()
+					case 1:
+						a.Money = y.Int32()
+					case 2:
+						a.RealMoney = y.Int32()
+					case 3:
+						a.Experience = y.Int32()
+					case 4:
+						y.List("List<Item>", func(it *jsonx.Value) {
+							if l := DecodeInts(it); len(l) == 2 {
+								a.Items = append(a.Items, [2]int32{l[0], l[1]})
+							}
+						})
+					}
+				})
+				r.HeroicAwards = append(r.HeroicAwards, a)
+			})
 		}
 	})
 	return r

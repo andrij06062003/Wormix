@@ -1,0 +1,145 @@
+               method
+                  name null
+                  param QName(PackageNamespace("ru.pragmatix.wormix.messages.structures"),"HeroicMissionStructure")
+                  param QName(PackageNamespace("?$7"),"8\"e")
+                  returns QName(PackageNamespace("","56061"),"void")
+                  
+                  body
+                     maxstack 7
+                     localcount 4
+                     initscopedepth 4
+                     maxscopedepth 5
+                     
+                     code
+                        getlocal0
+                        pushscope
+                        pushnull
+                        newfunction 38350
+                        pop
+                        jump ofs0010
+                        getlocal2
+                        inclocal_i 2
+                        negate
+               ofs0010:
+                        coerce QName(PackageNamespace("<\"?"),"7!@")
+                        setlocal3
+                        getlex QName(PackageNamespace("","56061"),"Application")
+                        callproperty QName(PackageNamespace("","56061"),"isUserBusy"), 0
+                        iftrue ofs014e
+                        getlex QName(PackageNamespace("","56061"),"Application")
+                        pushtrue
+                        callpropvoid QName(PackageNamespace("","56061"),"setUserBusy"), 1
+                        getlex QName(PackageNamespace("ru.pragmatix.wormix.gui.window"),"[&G")
+                        getlex QName(PackageNamespace("ru.pragmatix.wormix.gui"),"0$N")
+                        getproperty QName(PackageNamespace("","56061"),"BATTLE_MISSION_LOAD")
+                        callpropvoid QName(PackageNamespace("","56061"),"5%b"), 1
+                        getlocal0
+                        findpropstrict QName(PackageNamespace("=&!"),"]$d")
+                        getlex QName(PackageNamespace("=&!"),"&$a")
+                        getproperty QName(PackageNamespace("","56061"),"5!w")
+                        constructprop QName(PackageNamespace("=&!"),"]$d"), 1
+                        initproperty QName(PrivateNamespace("*","253"),"info")
+                        findpropstrict QName(PackageNamespace("<\"?"),"7!@")
+                        getlocal1
+                        getproperty QName(PackageNamespace("","56061"),"mapId")
+                        getlocal1
+                        getproperty QName(PackageNamespace("","56061"),"bossId1")
+                        getlocal1
+                        getproperty QName(PackageNamespace("","56061"),"bossId2")
+                        constructprop QName(PackageNamespace("<\"?"),"7!@"), 3
+                        coerce QName(PackageNamespace("<\"?"),"7!@")
+                        setlocal3
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getlocal3
+                        setproperty QName(PackageNamespace("","56061"),"scenario")
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getlocal2
+                        setproperty QName(PackageNamespace("","56061"),"^\"g")
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getlex QName(PackageNamespace("=&!"),"<$!")
+                        getproperty QName(PackageNamespace("","56061"),"HARD")
+                        setproperty QName(PackageNamespace("","56061"),"-!K")
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getlocal3
+                        getproperty QName(PackageNamespace("","56061"),"mapRecord")
+                        getproperty QName(PackageNamespace("","56061"),"id")
+                        setproperty QName(PackageNamespace("","56061"),"mapId")
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getlocal3
+                        jump ofs0098
+                        getlocal3
+                        inclocal 2
+                        declocal 2
+               ofs0098:
+                        getproperty QName(PackageNamespace("","56061"),"noMapGround")
+                        setproperty QName(PackageNamespace("","56061"),"noMapGround")
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getproperty QName(PackageNamespace("","56061"),"missionIds")
+                        getlocal1
+                        getproperty QName(PackageNamespace("","56061"),"bossId1")
+                        callpropvoid QName(Namespace("http://adobe.com/AS3/2006/builtin"),"push"), 1
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        getproperty QName(PackageNamespace("","56061"),"missionIds")
+                        getlocal1
+                        getproperty QName(PackageNamespace("","56061"),"bossId2")
+                        callpropvoid QName(Namespace("http://adobe.com/AS3/2006/builtin"),"push"), 1
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"info")
+                        findpropstrict Multiname("Vector",[PackageNamespace("__AS3__.vec")])
+                        getproperty Multiname("Vector",[PrivateNamespace("*","253"),PackageNamespace("__AS3__.vec"),PrivateNamespace("*","1732"),PackageNamespace("","56061"),PackageNamespace("`#x"),PackageInternalNs("`#x"),Namespace("http://adobe.com/AS3/2006/builtin"),ProtectedNamespace("`#x:9#@"),StaticProtectedNs("`#x:9#@")])
+                        getlex QName(PackageNamespace("ru.pragmatix.wormix.model.user"),"UserProfile")
+                        applytype 1
+                        pushbyte 1
+                        construct 1
+                        dup
+                        pushbyte 0
+                        getlex QName(PackageNamespace("","56061"),"Application")
+                        getproperty QName(PackageNamespace("","56061"),"userProfile")
+                        setproperty MultinameL([PackageNamespace("","56061")])
+                        findpropstrict Multiname("Vector",[PackageNamespace("__AS3__.vec")])
+                        getproperty Multiname("Vector",[PrivateNamespace("*","253"),PackageNamespace("__AS3__.vec"),PrivateNamespace("*","1732"),PackageNamespace("","56061"),PackageNamespace("`#x"),PackageInternalNs("`#x"),Namespace("http://adobe.com/AS3/2006/builtin"),ProtectedNamespace("`#x:9#@"),StaticProtectedNs("`#x:9#@")])
+                        getlex QName(PackageNamespace("","56061"),"uint")
+                        applytype 1
+                        pushbyte 1
+                        construct 1
+                        dup
+                        pushbyte 0
+                        dup
+                        setproperty MultinameL([PackageNamespace("","56061")])
+                        callpropvoid QName(PackageNamespace("","56061"),"setProfiles"), 2
+                        getlex QName(PackageNamespace("ru.pragmatix.wormix.controller"),"8\"%")
+                        jump ofs0112
+                        not
+                        add
+                        convert_s
+               ofs0112:
+                        getproperty QName(PackageNamespace("","56061"),"&S")
+                        callproperty QName(PackageNamespace("","56061"),"%$2"), 0
+                        iffalse ofs0136
+                        getlex QName(PackageNamespace("","56061"),"Application")
+                        getproperty QName(PackageNamespace("","56061"),"userProfile")
+                        callproperty QName(PackageNamespace("","56061"),"3%^"), 0
+                        getlex QName(PackageNamespace("ru.pragmatix.wormix.model.items.backpack"),"#$R")
+                        getproperty QName(PackageNamespace("","56061"),"1!L")
+                        pushtrue
+                        callpropvoid QName(PackageNamespace("","56061"),"-&,"), 2
+               ofs0136:
+                        getlex QName(PackageNamespace("1!J"),"\"t")
+                        getlocal3
+                        callproperty QName(PackageNamespace("","56061"),"getResources"), 0
+                        getlocal0
+                        getproperty QName(PrivateNamespace("*","253"),"+\"?")
+                        getlex QName(PrivateNamespace("*","253"),"\"!s")
+                        callpropvoid QName(PackageNamespace("","56061"),"+%R"), 3
+               ofs014e:
+                        returnvoid
+                     end ; code
+                  end ; body
+               end ; method

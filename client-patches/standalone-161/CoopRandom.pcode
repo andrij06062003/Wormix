@@ -1,0 +1,22 @@
+                                 method
+                                    name null
+                                    param TypeName(QName(PackageNamespace("__AS3__.vec"),"Vector")<QName(PackageNamespace("","56061"),"int")>)
+                                    returns QName(PackageNamespace("","56061"),"void")
+                                    
+                                    body
+                                       maxstack 4
+                                       localcount 2
+                                       initscopedepth 3
+                                       maxscopedepth 4
+                                       
+                                       code
+                                          getlocal0
+                                          pushscope
+                                          getlex QName(PackageNamespace("ru.pragmatix.wormix.controller"),"8\"%")
+                                          getproperty QName(PackageNamespace("","56061"),"?!W")
+                                          getlex QName(PrivateNamespace("*","1448"),"`!]")
+                                          callpropvoid QName(PackageNamespace("","56061"),"\'!p"), 1
+                                          returnvoid
+                                       end ; code
+                                    end ; body
+                                 end ; method

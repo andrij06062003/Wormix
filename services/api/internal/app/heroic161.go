@@ -15,15 +15,17 @@ import (
 // superBossAvailable then turns off until the next day (the client shows "completed today"). The day is UTC.
 
 // heroicDifficulties: the solo bosses (bosses161 ids) each difficulty draws its pair from, and its win awards
-// (as wormix_missions.awards, one set; 72 is Перевязка, 80 Антитоксин).
+// (as wormix_missions.awards, one set; 72 is Перевязка, 80 Антитоксин). Only bosses the client can fight in a
+// pair: its heroic boss list (§`%2§) has no battle script for 25-27 and 29-31, and a pair with one of them never
+// finishes loading.
 var heroicDifficulties = []struct {
-	from, to int
-	awards   string
+	bosses []int64
+	awards string
 }{
-	{1, 8, `[{"money":100,"experience":50,"real_money":0,"weapons":[[72,2],[80,2]]}]`},
-	{6, 16, `[{"money":130,"experience":65,"real_money":1,"weapons":[[72,2],[80,2]]}]`},
-	{14, 24, `[{"money":160,"experience":80,"real_money":1,"weapons":[[72,3],[80,3]]}]`},
-	{20, 31, `[{"money":200,"experience":100,"real_money":2,"weapons":[[72,4],[80,4]]}]`},
+	{[]int64{1, 2, 3, 4, 5, 6, 7, 8}, `[{"money":100,"experience":50,"real_money":0,"weapons":[[72,2],[80,2]]}]`},
+	{[]int64{6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}, `[{"money":130,"experience":65,"real_money":1,"weapons":[[72,2],[80,2]]}]`},
+	{[]int64{12, 13, 14, 15, 16, 17, 18, 19, 20}, `[{"money":160,"experience":80,"real_money":1,"weapons":[[72,3],[80,3]]}]`},
+	{[]int64{18, 19, 20, 21, 22, 23, 24, 28}, `[{"money":200,"experience":100,"real_money":2,"weapons":[[72,4],[80,4]]}]`},
 }
 
 // heroicMaps: the battle maps of the client's map table (config §=%A§) the pairs are fought on.
@@ -42,10 +44,10 @@ func heroicMissions(day int64) []heroicMission {
 	r := rand.New(rand.NewPCG(uint64(day), 0x5e1f_b055))
 	out := make([]heroicMission, len(heroicDifficulties))
 	for i, d := range heroicDifficulties {
-		n := d.to - d.from + 1
+		n := len(d.bosses)
 		a := r.IntN(n)
 		b := (a + 1 + r.IntN(n-1)) % n
-		out[i] = heroicMission{[]int64{int64(d.from + a), int64(d.from + b)}, heroicMaps[r.IntN(len(heroicMaps))]}
+		out[i] = heroicMission{[]int64{d.bosses[a], d.bosses[b]}, heroicMaps[r.IntN(len(heroicMaps))]}
 	}
 	return out
 }

@@ -232,5 +232,15 @@ canary, but the class must be listed in data/resconfigs/resconfig.xml under that
         hats2.orig.swf wormix-client/vk/1.61.7/data/common/objects/hats2.swf \
         client-patches/standalone-161/xerox.png XeroxHat 160 190 300
 
+Селфі (1160, `HAT.SELFIE`), from `standalone-161/selfie.png`, the same way on top of that (build 2026-12-18.1):
+health +250, attack and armor +10, frost damage +100%, leech 10%; 100 rubies from level 1 (migration
+2026_12_18_120000_selfie_hat_161). Its row in the hat table is in `HatTable.pcode`, tried as `Wormix.next.swf`
+(Wormix.swf with that body replaced):
+
+    cargo run --release --manifest-path client-patches/swf-hat/Cargo.toml -- \
+        hats2.xerox.swf wormix-client/vk/1.61.7/data/common/objects/hats2.swf \
+        client-patches/standalone-161/selfie.png SelfieHat 160 190 300
+    java -jar ffdec-cli.jar -replace Wormix.swf Wormix.next.swf '§,$J§.§0%G§' client-patches/standalone-161/HatTable.pcode 3921
+
 `hats2.orig.swf` is hats2.swf before it (commit db75af8). Check: the old tags are unchanged, and ffdec shows the
 class and exports the sprite (`-format sprite:png -selectclass XeroxHat -export sprite`).

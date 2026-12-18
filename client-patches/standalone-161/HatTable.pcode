@@ -6816,7 +6816,35 @@
                newobject 3
                newarray 1
                newobject 21
-               newarray 158
+               pushstring "id"
+               pushshort 1160
+               pushstring "name"
+               pushstring "HAT.SELFIE"
+               pushstring "realprice"
+               pushbyte 100
+               pushstring "requiredLevel"
+               pushbyte 1
+               pushstring "attack"
+               pushbyte 10
+               pushstring "armor"
+               pushbyte 10
+               pushstring "frostDamage"
+               pushbyte 100
+               pushstring "leech"
+               pushbyte 10
+               pushstring "hp"
+               pushshort 250
+               pushstring "charConfig"
+               pushstring "iconClassName"
+               pushstring "SelfieHat"
+               pushstring "charName"
+               pushstring "default"
+               pushstring "scale"
+               pushdouble 0.1
+               newobject 3
+               newarray 1
+               newobject 10
+               newarray 159
                initproperty QName(PrivateNamespace("*","1331"),";\"f")
                returnvoid
             end ; code

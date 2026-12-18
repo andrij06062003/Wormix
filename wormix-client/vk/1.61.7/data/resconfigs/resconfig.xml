@@ -580,6 +580,7 @@
         <resource className="HurricaneHairstyleCat"/>
         <resource className="HurricaneHairstyleBoar"/>
         <resource className="XeroxHat"/><!-- Ксерокс, hat 1159 (client-patches/swf-hat) -->
+        <resource className="SelfieHat"/><!-- Селфі, hat 1160 (client-patches/swf-hat) -->
     </library>
 
     <sound path="../storage/sound/music_theme_1.swf" lazy="true">

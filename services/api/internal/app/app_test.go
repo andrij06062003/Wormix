@@ -149,6 +149,8 @@ func TestMigrateEmptyMatchesRef(t *testing.T) {
 	d.Exec(`delete from migrations where migration = '2026_11_08_200000_add_wormix_hats_125'`)
 	// The 1.61.7 hat 1159 (Ксерокс), with the 1.61.7 shop (its row went with the hats above).
 	d.Exec(`delete from migrations where migration = '2026_11_28_180000_xerox_hat_161'`)
+	// And 1160 (Селфи).
+	d.Exec(`delete from migrations where migration = '2026_12_18_120000_selfie_hat_161'`)
 	// And the Ice Shard sold in the shop.
 	var iceHidden int
 	d.QueryRow(`select hide_in_shop from wormix_weapons where id = 2019`).Scan(&iceHidden)
@@ -317,6 +319,12 @@ func TestMigrateRefDBIsNoop(t *testing.T) {
 	d.QueryRow(`select count(*) from wormix_weapons where id = 1159 and real_price = 100 and hide_in_shop = 0 and infinity = 1 and required_level = 1`).Scan(&xerox)
 	if xerox != 1 {
 		t.Errorf("hat 1159 rows %d, want 1", xerox)
+	}
+	// And Селфи (1160).
+	var selfie int
+	d.QueryRow(`select count(*) from wormix_weapons where id = 1160 and real_price = 100 and hide_in_shop = 0 and infinity = 1 and required_level = 1`).Scan(&selfie)
+	if selfie != 1 {
+		t.Errorf("hat 1160 rows %d, want 1", selfie)
 	}
 }
 

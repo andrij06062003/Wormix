@@ -151,6 +151,8 @@ var Migrations = []Migration{
 	{Name: "2026_11_28_180000_xerox_hat_161", Fn: migrateXeroxHat161},
 	// The 1.61.7 client's superbosses (heroic missions): the player's progress today.
 	{Name: "2026_11_28_190000_add_wormix_heroic_161", Fn: migrateHeroic161},
+	// The hat 1160 (Селфи) of the 1.61.7 client, in its shop for 100 rubies.
+	{Name: "2026_12_18_120000_selfie_hat_161", Fn: migrateSelfieHat161},
 }
 
 func tableExists(ctx context.Context, q interface {

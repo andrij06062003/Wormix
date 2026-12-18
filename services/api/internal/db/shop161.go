@@ -45,6 +45,19 @@ func migrateXeroxHat161(ctx context.Context, tx *sql.Tx) error {
 	return applyShop161Items(ctx, tx, func(id int64) bool { return id == 1159 })
 }
 
+// migrateSelfieHat161 is 2026_12_18_120000_selfie_hat_161: the hat 1160 (Селфи), added to the 1.61.7 client's hat
+// table and to shop161.json like 1159. A new database gets it with the rest of the shop.
+func migrateSelfieHat161(ctx context.Context, tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRowContext(ctx, `select count(*) from "wormix_levels"`).Scan(&n); err != nil {
+		return err
+	}
+	if n == 0 {
+		return nil
+	}
+	return applyShop161Items(ctx, tx, func(id int64) bool { return id == 1160 })
+}
+
 // applyShop161Items brings the items of the 1.61.7 shop that only accepts (all of them for nil) to it.
 func applyShop161Items(ctx context.Context, tx execQuerier, only func(int64) bool) error {
 	cfg, ok := loadJSON("shop161.json").(*php.Arr)
